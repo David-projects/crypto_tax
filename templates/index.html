@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Tax Calculator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            margin: 20px auto;
+            max-width: 1400px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 20px 20px 0 0;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-weight: 600;
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-weight: 600;
+        }
+        .table {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+        }
+        .badge {
+            border-radius: 8px;
+            padding: 8px 12px;
+        }
+        .loading {
+            display: none;
+        }
+        .summary-card {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .filter-section {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .form-check-input {
+            cursor: pointer;
+        }
+        .form-check-input:checked {
+            background-color: #667eea;
+            border-color: #667eea;
+        }
+        .table th:first-child {
+            width: 50px;
+            text-align: center;
+        }
+        .table td:first-child {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="main-container">
+            <!-- Header -->
+            <div class="header text-center">
+                <h1><i class="fas fa-coins"></i> Crypto Tax Calculator</h1>
+                <p class="mb-0">Calculate your UK cryptocurrency tax obligations by tax year</p>
+            </div>
+
+            <!-- Import Section -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-upload"></i> Import Transaction Data</h5>
+                </div>
+                <div class="card-body">
+                    <p>Import your CSV files from Bitrue and Crypto.com exchanges. Place your files in the <code>imports/bitrue/</code> and <code>imports/crypto.com/</code> folders.</p>
+                    <button id="importBtn" class="btn btn-primary me-2">
+                        <i class="fas fa-download"></i> Import Data
+                    </button>
+                    <button id="refreshPricesBtn" class="btn btn-warning me-2">
+                        <i class="fas fa-sync-alt"></i> Refresh Missing Prices
+                    </button>
+                    <button id="refreshAllPricesBtn" class="btn btn-danger">
+                        <i class="fas fa-sync-alt"></i> Refresh ALL Prices
+                    </button>
+                    <button id="fetchHistoricalPricesBtn" class="btn btn-info">
+                        <i class="fas fa-database"></i> Fetch Historical Prices
+                    </button>
+                    <div id="importStatus" class="mt-3"></div>
+                    <div id="importLoading" class="loading mt-3">
+                        <div class="d-flex align-items-center">
+                            <div class="spinner-border text-primary me-2" role="status"></div>
+                            <span>Importing data...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filter-section">
+                <div class="row">
+                    <div class="col-md-3">
+                        <label for="taxYearFilter" class="form-label">Tax Year</label>
+                        <select id="taxYearFilter" class="form-select">
+                            <option value="">All Years</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="sourceFilter" class="form-label">Source</label>
+                        <select id="sourceFilter" class="form-select">
+                            <option value="">All Sources</option>
+                            <option value="bitrue">Bitrue</option>
+                            <option value="crypto.com">Crypto.com</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="coinFilter" class="form-label">Coin</label>
+                        <select id="coinFilter" class="form-select">
+                            <option value="">All Coins</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button id="refreshBtn" class="btn btn-success w-100">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-pie"></i> Tax Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div id="summaryContent">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="summary-card text-center">
+                                    <h4 id="totalTransactions">0</h4>
+                                    <p class="mb-0">Total Transactions</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="summary-card text-center">
+                                    <h4 id="totalGBP">£0.00</h4>
+                                    <p class="mb-0">Total GBP Value</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="summary-card text-center">
+                                    <h4 id="taxYearDisplay">All Years</h4>
+                                    <p class="mb-0">Tax Year</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="coinSummary" class="mt-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Balances -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-wallet"></i> Current Balances</h5>
+                </div>
+                <div class="card-body">
+                    <div id="balancesContent">
+                        <div id="balancesTable" class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Coin</th>
+                                        <th>Coin Balance</th>
+                                        <th>GBP Balance</th>
+                                        <th>Transactions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="balancesTableBody">
+                                    <tr>
+                                        <td colspan="4" class="text-center">No balances found. Import data to get started.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selection Summary -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-filter"></i> Selection Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-2">
+                            <div class="summary-card text-center">
+                                <h6 id="selectedCount">0</h6>
+                                <p class="mb-0">Selected</p>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="summary-card text-center">
+                                <h6 id="selectedGBP">£0.00</h6>
+                                <p class="mb-0">Selected GBP Value</p>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="summary-card text-center">
+                                <h6 id="selectedCoins">0</h6>
+                                <p class="mb-0">Unique Coins</p>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="summary-card text-center">
+                                <h6 id="taxableAmount">£0.00</h6>
+                                <p class="mb-0">Taxable Amount</p>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="summary-card text-center">
+                                <h6 id="estimatedTax">£0.00</h6>
+                                <p class="mb-0">Est. Tax</p>
+                                <small>
+                                    <select id="taxRateSelect" class="form-select form-select-sm" onchange="updateSelectionSummary()">
+                                        <option value="0.20">20% (Basic)</option>
+                                        <option value="0.40">40% (Higher)</option>
+                                        <option value="0.45">45% (Additional)</option>
+                                    </select>
+                                </small>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="summary-card text-center">
+                                <button id="exportSelectedBtn" class="btn btn-success btn-sm" disabled>
+                                    <i class="fas fa-download"></i> Export Selected
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-list"></i> Transaction Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                                                         <thead>
+                                 <tr>
+                                     <th>
+                                         <input type="checkbox" id="selectAllCheckbox" class="form-check-input">
+                                         <label for="selectAllCheckbox" class="form-check-label ms-1">All</label>
+                                     </th>
+                                     <th>Date</th>
+                                     <th>Source</th>
+                                     <th>Operation</th>
+                                     <th>Coin</th>
+                                     <th>Amount</th>
+                                     <th>GBP Price</th>
+                                     <th>GBP Amount</th>
+                                     <th>Coin Balance</th>
+                                     <th>GBP Balance</th>
+                                     <th>Tax Year</th>
+                                 </tr>
+                             </thead>
+                            <tbody id="transactionsTable">
+                                <tr>
+                                    <td colspan="8" class="text-center">No transactions found. Import data to get started.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let currentTaxYear = '';
+        let currentSource = '';
+        let currentCoin = '';
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTaxYears();
+            loadCoins();
+            loadSummary();
+            loadBalances();
+            loadTransactions();
+
+            // Event listeners
+            document.getElementById('importBtn').addEventListener('click', importData);
+            document.getElementById('refreshPricesBtn').addEventListener('click', refreshPrices);
+            document.getElementById('refreshAllPricesBtn').addEventListener('click', refreshAllPrices);
+            document.getElementById('fetchHistoricalPricesBtn').addEventListener('click', fetchHistoricalPrices);
+            document.getElementById('refreshBtn').addEventListener('click', refreshData);
+            document.getElementById('taxYearFilter').addEventListener('change', filterChanged);
+            document.getElementById('sourceFilter').addEventListener('change', filterChanged);
+            document.getElementById('coinFilter').addEventListener('change', filterChanged);
+            document.getElementById('selectAllCheckbox').addEventListener('change', toggleSelectAll);
+            document.getElementById('exportSelectedBtn').addEventListener('click', exportSelected);
+        });
+
+        // Import data function
+        async function importData() {
+            const importBtn = document.getElementById('importBtn');
+            const importLoading = document.getElementById('importLoading');
+            const importStatus = document.getElementById('importStatus');
+
+            importBtn.disabled = true;
+            importLoading.style.display = 'block';
+            importStatus.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/import-data', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    importStatus.innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> ${data.message}
+                            <br>Bitrue: ${data.bitrue_count} transactions
+                            <br>Crypto.com: ${data.cryptocom_count} transactions
+                        </div>
+                    `;
+                    // Refresh data after import
+                    setTimeout(() => {
+                        loadTaxYears();
+                        loadCoins();
+                        loadSummary();
+                        loadTransactions();
+                    }, 1000);
+                } else {
+                    importStatus.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> ${data.message}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                importStatus.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> Error importing data: ${error.message}
+                    </div>
+                `;
+            } finally {
+                importBtn.disabled = false;
+                importLoading.style.display = 'none';
+            }
+        }
+
+        // Load tax years
+        async function loadTaxYears() {
+            try {
+                const response = await fetch('/api/tax-years');
+                const years = await response.json();
+                
+                const select = document.getElementById('taxYearFilter');
+                select.innerHTML = '<option value="">All Years</option>';
+                
+                years.forEach(year => {
+                    const option = document.createElement('option');
+                    option.value = year;
+                    option.textContent = `${year}/${year + 1}`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading tax years:', error);
+            }
+        }
+
+        // Load coins
+        async function loadCoins() {
+            try {
+                const response = await fetch('/api/coins');
+                const coins = await response.json();
+                
+                const select = document.getElementById('coinFilter');
+                select.innerHTML = '<option value="">All Coins</option>';
+                
+                coins.forEach(coin => {
+                    const option = document.createElement('option');
+                    option.value = coin;
+                    option.textContent = coin.toUpperCase();
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading coins:', error);
+            }
+        }
+
+        // Load summary
+        async function loadSummary() {
+            try {
+                const params = new URLSearchParams();
+                if (currentTaxYear) params.append('tax_year', currentTaxYear);
+                
+                const response = await fetch(`/api/summary?${params}`);
+                const data = await response.json();
+                
+                document.getElementById('totalTransactions').textContent = data.total_transactions;
+                document.getElementById('totalGBP').textContent = `£${data.total_gbp.toFixed(2)}`;
+                document.getElementById('taxYearDisplay').textContent = data.tax_year ? `${data.tax_year}/${data.tax_year + 1}` : 'All Years';
+                
+                // Update coin summary
+                const coinSummary = document.getElementById('coinSummary');
+                coinSummary.innerHTML = '';
+                
+                Object.entries(data.coin_summary).forEach(([coin, summary]) => {
+                    const coinCard = document.createElement('div');
+                    coinCard.className = 'col-md-3 mb-3';
+                    coinCard.innerHTML = `
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">${coin.toUpperCase()}</h6>
+                                <p class="mb-1">Amount: ${summary.total_amount.toFixed(4)}</p>
+                                <p class="mb-1">GBP: £${summary.total_gbp.toFixed(2)}</p>
+                                <small class="text-muted">${summary.transactions} transactions</small>
+                            </div>
+                        </div>
+                    `;
+                    coinSummary.appendChild(coinCard);
+                });
+            } catch (error) {
+                console.error('Error loading summary:', error);
+            }
+        }
+
+        // Load balances
+        async function loadBalances() {
+            try {
+                const params = new URLSearchParams();
+                if (currentTaxYear) params.append('tax_year', currentTaxYear);
+                
+                const response = await fetch(`/api/balances?${params}`);
+                const balances = await response.json();
+                
+                const tbody = document.getElementById('balancesTableBody');
+                tbody.innerHTML = '';
+                
+                if (Object.keys(balances).length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center">No balances found.</td></tr>';
+                    return;
+                }
+                
+                Object.entries(balances).forEach(([coin, balance]) => {
+                    const row = document.createElement('tr');
+                    const coinBalanceClass = balance.coin_balance >= 0 ? 'text-success' : 'text-danger';
+                    const gbpBalanceClass = balance.gbp_balance >= 0 ? 'text-success' : 'text-danger';
+                    
+                    row.innerHTML = `
+                        <td><strong>${coin.toUpperCase()}</strong></td>
+                        <td class="${coinBalanceClass}"><strong>${balance.coin_balance.toFixed(4)}</strong></td>
+                        <td class="${gbpBalanceClass}"><strong>£${balance.gbp_balance.toFixed(2)}</strong></td>
+                        <td><span class="badge bg-info">${balance.transactions}</span></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading balances:', error);
+            }
+        }
+
+        // Load transactions
+        async function loadTransactions() {
+            try {
+                const params = new URLSearchParams();
+                if (currentTaxYear) params.append('tax_year', currentTaxYear);
+                if (currentSource) params.append('source', currentSource);
+                if (currentCoin) params.append('coin', currentCoin);
+                
+                const response = await fetch(`/api/transactions?${params}`);
+                const transactions = await response.json();
+                
+                const tbody = document.getElementById('transactionsTable');
+                tbody.innerHTML = '';
+                
+                if (transactions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="11" class="text-center">No transactions found.</td></tr>';
+                    return;
+                }
+                
+                transactions.forEach((transaction, index) => {
+                    const row = document.createElement('tr');
+                    const coinBalanceClass = transaction.coin_balance >= 0 ? 'text-success' : 'text-danger';
+                    const gbpBalanceClass = transaction.gbp_balance >= 0 ? 'text-success' : 'text-danger';
+                    
+                    row.innerHTML = `
+                        <td>
+                            <input type="checkbox" class="form-check-input transaction-checkbox" 
+                                   data-transaction-id="${transaction.id}" 
+                                   id="checkbox-${transaction.id}">
+                        </td>
+                        <td>${transaction.date}</td>
+                        <td><span class="badge bg-${transaction.source === 'bitrue' ? 'primary' : 'success'}">${transaction.source}</span></td>
+                        <td>${transaction.operation}</td>
+                        <td><strong>${transaction.coin.toUpperCase()}</strong></td>
+                        <td>${transaction.amount.toFixed(4)}</td>
+                        <td>${transaction.gbp_price ? `£${transaction.gbp_price.toFixed(4)}` : 'N/A'}</td>
+                        <td>${transaction.gbp_amount ? `£${transaction.gbp_amount.toFixed(2)}` : 'N/A'}</td>
+                        <td class="${coinBalanceClass}"><strong>${transaction.coin_balance.toFixed(4)}</strong></td>
+                        <td class="${gbpBalanceClass}"><strong>£${transaction.gbp_balance.toFixed(2)}</strong></td>
+                        <td><span class="badge bg-info">${transaction.tax_year}/${transaction.tax_year + 1}</span></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Add event listeners to checkboxes
+                document.querySelectorAll('.transaction-checkbox').forEach(checkbox => {
+                    checkbox.addEventListener('change', updateSelectionSummary);
+                });
+                
+                // Reset select all checkbox
+                document.getElementById('selectAllCheckbox').checked = false;
+                updateSelectionSummary();
+            } catch (error) {
+                console.error('Error loading transactions:', error);
+            }
+        }
+
+        // Filter changed
+        function filterChanged() {
+            currentTaxYear = document.getElementById('taxYearFilter').value;
+            currentSource = document.getElementById('sourceFilter').value;
+            currentCoin = document.getElementById('coinFilter').value;
+            
+            loadSummary();
+            loadBalances();
+            loadTransactions();
+        }
+
+        // Refresh prices function
+        async function refreshPrices() {
+            const refreshBtn = document.getElementById('refreshPricesBtn');
+            const importStatus = document.getElementById('importStatus');
+
+            refreshBtn.disabled = true;
+            importStatus.innerHTML = '<div class="alert alert-info"><i class="fas fa-spinner fa-spin"></i> Refreshing GBP prices...</div>';
+
+            try {
+                const response = await fetch('/api/refresh-prices', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    importStatus.innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> ${data.message}
+                        </div>
+                    `;
+                    // Refresh data after price update
+                    setTimeout(() => {
+                        loadSummary();
+                        loadTransactions();
+                    }, 1000);
+                } else {
+                    importStatus.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> ${data.message}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                importStatus.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> Error refreshing prices: ${error.message}
+                    </div>
+                `;
+            } finally {
+                refreshBtn.disabled = false;
+            }
+        }
+
+        // Refresh all prices function
+        async function refreshAllPrices() {
+            const refreshBtn = document.getElementById('refreshAllPricesBtn');
+            const importStatus = document.getElementById('importStatus');
+
+            refreshBtn.disabled = true;
+            importStatus.innerHTML = '<div class="alert alert-info"><i class="fas fa-spinner fa-spin"></i> Refreshing ALL GBP prices...</div>';
+
+            try {
+                const response = await fetch('/api/refresh-all-prices', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    importStatus.innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> ${data.message}
+                        </div>
+                    `;
+                    // Refresh data after price update
+                    setTimeout(() => {
+                        loadSummary();
+                        loadTransactions();
+                    }, 1000);
+                } else {
+                    importStatus.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> ${data.message}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                importStatus.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> Error refreshing all prices: ${error.message}
+                    </div>
+                `;
+            } finally {
+                refreshBtn.disabled = false;
+            }
+        }
+
+        // Fetch historical prices function
+        async function fetchHistoricalPrices() {
+            const fetchBtn = document.getElementById('fetchHistoricalPricesBtn');
+            const importStatus = document.getElementById('importStatus');
+
+            fetchBtn.disabled = true;
+            importStatus.innerHTML = '<div class="alert alert-info"><i class="fas fa-spinner fa-spin"></i> Fetching historical prices for the last 3 months...</div>';
+
+            try {
+                const response = await fetch('/api/fetch-historical-prices', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    importStatus.innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i> ${data.message}
+                            <br>Total prices fetched: ${data.total_prices_fetched}
+                            <br>New prices stored: ${data.total_prices_stored}
+                            <br>Coins processed: ${data.coins_processed}
+                        </div>
+                    `;
+                } else {
+                    importStatus.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> ${data.message}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                importStatus.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> Error fetching historical prices: ${error.message}
+                    </div>
+                `;
+            } finally {
+                fetchBtn.disabled = false;
+            }
+        }
+
+        // Refresh data
+        function refreshData() {
+            loadTaxYears();
+            loadCoins();
+            loadSummary();
+            loadBalances();
+            loadTransactions();
+        }
+
+        // Toggle select all checkbox
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+            const transactionCheckboxes = document.querySelectorAll('.transaction-checkbox');
+            
+            transactionCheckboxes.forEach(checkbox => {
+                checkbox.checked = selectAllCheckbox.checked;
+            });
+            
+            updateSelectionSummary();
+        }
+
+        // Update selection summary
+        function updateSelectionSummary() {
+            const selectedCheckboxes = document.querySelectorAll('.transaction-checkbox:checked');
+            const exportBtn = document.getElementById('exportSelectedBtn');
+            
+            // Update counts
+            document.getElementById('selectedCount').textContent = selectedCheckboxes.length;
+            
+            // Calculate selected GBP value and tax calculations
+            let selectedGBP = 0;
+            let selectedCoins = new Set();
+            let totalProfit = 0;
+            let totalLoss = 0;
+            
+            selectedCheckboxes.forEach(checkbox => {
+                const row = checkbox.closest('tr');
+                const gbpAmountCell = row.cells[7]; // GBP Amount column (index 7)
+                const coinCell = row.cells[4]; // Coin column (index 4)
+                const operationCell = row.cells[3]; // Operation column (index 3)
+                
+                const gbpText = gbpAmountCell.textContent;
+                if (gbpText !== 'N/A') {
+                    const gbpValue = parseFloat(gbpText.replace('£', ''));
+                    if (!isNaN(gbpValue)) {
+                        selectedGBP += gbpValue;
+                        
+                        // Calculate profit/loss for tax purposes
+                        const operation = operationCell.textContent.toLowerCase();
+                        if (operation.includes('sell') || operation.includes('withdrawal')) {
+                            if (gbpValue > 0) {
+                                totalProfit += gbpValue;
+                            } else {
+                                totalLoss += Math.abs(gbpValue);
+                            }
+                        }
+                    }
+                }
+                
+                selectedCoins.add(coinCell.textContent.trim());
+            });
+            
+            // Calculate taxable amount (net profit)
+            const taxableAmount = Math.max(0, totalProfit - totalLoss);
+            const taxRate = parseFloat(document.getElementById('taxRateSelect').value);
+            const estimatedTax = taxableAmount * taxRate;
+            
+            document.getElementById('selectedGBP').textContent = `£${selectedGBP.toFixed(2)}`;
+            document.getElementById('selectedCoins').textContent = selectedCoins.size;
+            document.getElementById('taxableAmount').textContent = `£${taxableAmount.toFixed(2)}`;
+            document.getElementById('estimatedTax').textContent = `£${estimatedTax.toFixed(2)}`;
+            
+            // Enable/disable export button
+            exportBtn.disabled = selectedCheckboxes.length === 0;
+        }
+
+        // Export selected transactions
+        function exportSelected() {
+            const selectedCheckboxes = document.querySelectorAll('.transaction-checkbox:checked');
+            const transactions = [];
+            
+            selectedCheckboxes.forEach(checkbox => {
+                const row = checkbox.closest('tr');
+                const cells = row.cells;
+                
+                transactions.push({
+                    date: cells[1].textContent,
+                    source: cells[2].textContent.replace(/\[|\]/g, ''),
+                    operation: cells[3].textContent,
+                    coin: cells[4].textContent,
+                    amount: cells[5].textContent,
+                    gbp_price: cells[6].textContent,
+                    gbp_amount: cells[7].textContent,
+                    coin_balance: cells[8].textContent,
+                    gbp_balance: cells[9].textContent,
+                    tax_year: cells[10].textContent
+                });
+            });
+            
+            // Create CSV content
+            const headers = ['Date', 'Source', 'Operation', 'Coin', 'Amount', 'GBP Price', 'GBP Amount', 'Coin Balance', 'GBP Balance', 'Tax Year'];
+            const csvContent = [
+                headers.join(','),
+                ...transactions.map(t => [
+                    t.date,
+                    t.source,
+                    `"${t.operation}"`,
+                    t.coin,
+                    t.amount,
+                    t.gbp_price,
+                    t.gbp_amount,
+                    t.coin_balance,
+                    t.gbp_balance,
+                    t.tax_year
+                ].join(','))
+            ].join('\n');
+            
+            // Download CSV file
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `selected_transactions_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html> 
